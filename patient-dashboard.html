@@ -98,8 +98,8 @@
               <input type="text" id="editPatPhone" required />
             </div>
             <div class="form-group">
-              <label>Password</label>
-              <input type="text" id="editPatPassword" required />
+              <label>New Password (optional)</label>
+              <input type="password" id="editPatPassword" placeholder="Leave blank to keep your current password" />
             </div>
             <button type="submit" class="btn btn-primary">Save Changes</button>
           </form>
@@ -121,12 +121,28 @@
         <label>New Date</label>
         <input type="date" id="reschedDate" required onchange="updateRescheduleSlots()" />
       </div>
+      <p id="rescheduleNotice" style="display:none; font-size:0.85rem; color:var(--danger); margin-bottom:0.75rem;"></p>
       <div class="form-group">
         <label>New Time Slot</label>
         <select id="reschedSlot" required></select>
       </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;">Update Appointment</button>
+      <button type="submit" id="rescheduleSubmit" class="btn btn-primary" style="width:100%;">Update Appointment</button>
     </form>
+  </div>
+</div>
+
+<!-- MODAL: In-page confirmation (replaces the browser confirm dialog) -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-header">
+      <h3 id="confirmTitle">Please confirm</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('confirmModal')">X</button>
+    </div>
+    <p id="confirmMessage" style="font-size:0.92rem; margin-bottom:1.25rem;"></p>
+    <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal('confirmModal')">Go back</button>
+      <button class="btn btn-danger" id="confirmOkBtn" onclick="runConfirm()">Confirm</button>
+    </div>
   </div>
 </div>
 
