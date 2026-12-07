@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!--
+  Project: Clinic Appointment Booking System (Frontend)
+  Course: System Analysis and Design 1 (Fall 2026)
+  Student Name: صهيب عبدالوهاب محمد صبري
+  Student ID: 20250513
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find a Doctor | CarePoint Clinic</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body data-page="doctors">
+
+  <header>
+    <div class="nav-container">
+      <a class="brand" href="index.html"><span>+</span> CarePoint Clinic</a>
+      <nav class="nav-links" id="navLinks"></nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="page-doctors" class="page">
+      <div class="section-title">
+        <span>Our Medical Specialists</span>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="searchDoctorInput" placeholder="Search doctor by name or specialty..." oninput="renderDoctorsList()" />
+        <select id="filterSpecialtySelect" onchange="renderDoctorsList()">
+          <option value="">All Specialties</option>
+        </select>
+      </div>
+
+      <div class="grid-3" id="doctorsGrid"></div>
+    </section>
+  </main>
+
+<!-- MODAL: Doctor Profile & Booking (FR 5, 6, 7, 8, 9) -->
+<div class="modal-backdrop" id="bookingModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalDocName">Doctor Profile</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('bookingModal')">X</button>
+    </div>
+    <div id="modalDocDetails" style="margin-bottom:1rem; font-size:0.92rem;"></div>
+
+    <form onsubmit="handleBookAppointment(event)">
+      <input type="hidden" id="bookDocId" />
+      <div class="form-group">
+        <label>Select Appointment Date</label>
+        <input type="date" id="bookDate" required onchange="updateAvailableSlotsUI()" />
+      </div>
+      <div class="form-group">
+        <label>Select Available Time Slot</label>
+        <select id="bookSlot" required></select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Confirm Appointment Booking</button>
+    </form>
+  </div>
+</div>
+
+  <div id="toast"></div>
+
+<footer>
+    CarePoint Clinic Appointment Booking System &bull; System Analysis &amp; Design 1 Project
+  </footer>
+
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
