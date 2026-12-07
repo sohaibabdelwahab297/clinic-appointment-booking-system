@@ -53,11 +53,12 @@
         <label>Select Appointment Date</label>
         <input type="date" id="bookDate" required onchange="updateAvailableSlotsUI()" />
       </div>
+      <p id="bookingNotice" style="display:none; font-size:0.85rem; color:var(--danger); margin-bottom:0.75rem;"></p>
       <div class="form-group">
         <label>Select Available Time Slot</label>
         <select id="bookSlot" required></select>
       </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;">Confirm Appointment Booking</button>
+      <button type="submit" id="bookingSubmit" class="btn btn-primary" style="width:100%;">Confirm Appointment Booking</button>
     </form>
   </div>
 </div>

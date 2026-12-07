@@ -460,3 +460,21 @@ footer {
   margin-top: 2rem;
 }
   
+
+/* --- Multi-page additions ------------------------------------------------ */
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.table-nowrap th,
+.table-nowrap td {
+  white-space: nowrap;
+  padding: 0.6rem 0.65rem;
+}
+
+@media (min-width: 900px) {
+  #adm-doctors .grid-2 {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+}

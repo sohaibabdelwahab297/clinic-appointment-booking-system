@@ -1,4 +1,3 @@
-
 // =========================================================
 // 1. INITIAL DATA STORE (LocalStorage-backed simple arrays)
 // =========================================================
@@ -229,6 +228,83 @@ function showToast(msg) {
 // =========================================================
 // 2. NAVIGATION & PAGE ROUTING
 // =========================================================
+// ---------------------------------------------------------
+// 2b. SHARED HELPERS (working days, ids, styled confirmation)
+// ---------------------------------------------------------
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function toISODate(d) {
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + m + "-" + day;
+}
+
+function weekdayName(dateStr) {
+  if (!dateStr) return "";
+  const p = dateStr.split("-").map(Number);
+  return WEEKDAYS[new Date(p[0], p[1] - 1, p[2]).getDay()];
+}
+
+// A doctor is only bookable on the days listed in workingDays.
+function doctorWorksOn(doc, dateStr) {
+  if (!doc || !dateStr) return false;
+  return (doc.workingDays || "").split(",").map(s => s.trim()).indexOf(weekdayName(dateStr)) !== -1;
+}
+
+function weekdayLongName(dateStr) {
+  if (!dateStr) return "";
+  const p = dateStr.split("-").map(Number);
+  return WEEKDAY_LONG[new Date(p[0], p[1] - 1, p[2]).getDay()];
+}
+
+function nextWorkingDate(doc, fromDate) {
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate() + i);
+    const iso = toISODate(d);
+    if (doctorWorksOn(doc, iso)) return iso;
+  }
+  return toISODate(fromDate);
+}
+
+function nextAppointmentId() {
+  let max = 100;
+  db.appointments.forEach(a => { const n = Number(a.id); if (n > max) max = n; });
+  return max + 1;
+}
+
+// Older builds stamped appointments with Date.now(); renumber those once so
+// every reference is part of the same 101, 102, 103... sequence.
+function normaliseAppointmentIds() {
+  if (!db.appointments.some(a => Number(a.id) > 9999)) return;
+  db.appointments.forEach((a, i) => { a.id = 101 + i; });
+  localStorage.setItem("clinic_db_v3", JSON.stringify(db));
+}
+
+let confirmHandler = null;
+
+// In-page replacement for window.confirm().
+function askConfirm(message, onConfirm, opts) {
+  opts = opts || {};
+  const modal = document.getElementById("confirmModal");
+  if (!modal) {
+    if (typeof onConfirm === "function") onConfirm();
+    return;
+  }
+  document.getElementById("confirmTitle").textContent = opts.title || "Please confirm";
+  document.getElementById("confirmMessage").textContent = message;
+  document.getElementById("confirmOkBtn").textContent = opts.okLabel || "Confirm";
+  confirmHandler = onConfirm;
+  modal.classList.add("open");
+}
+
+function runConfirm() {
+  const fn = confirmHandler;
+  confirmHandler = null;
+  closeModal("confirmModal");
+  if (typeof fn === "function") fn();
+}
+
 function renderNavbar() {
   const nav = document.getElementById("navLinks");
   if (!nav) return;
@@ -284,6 +360,7 @@ function requireRole(role) {
 // Each page runs only the render pass it needs.
 function initPage() {
   const page = document.body.dataset.page;
+  normaliseAppointmentIds();
   renderNavbar();
 
   // Private pages hand over to the sign-in page before anything renders.
@@ -339,7 +416,7 @@ function handleLogin(e) {
   );
 
   if (!found) {
-    alert("Invalid credentials! Please check your email/phone and password.");
+      showToast("Invalid credentials. Please check your email or phone and password.");
     return;
   }
 
@@ -361,7 +438,7 @@ function handleRegister(e) {
   const password = document.getElementById("regPassword").value;
 
   if (db.patients.some(p => p.email.toLowerCase() === email.toLowerCase() || p.phone === phone)) {
-    alert("Email or phone number is already registered.");
+      showToast("Email or phone number is already registered.");
     return;
   }
 
@@ -454,10 +531,10 @@ function openBookingModal(docId) {
     <p><strong>Working Days:</strong> ${doc.workingDays}</p>
   `;
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = toISODate(new Date());
   const dateInput = document.getElementById("bookDate");
   dateInput.min = today;
-  dateInput.value = today;
+  dateInput.value = nextWorkingDate(doc, new Date());
 
   updateAvailableSlotsUI();
   document.getElementById("bookingModal").classList.add("open");
@@ -468,6 +545,28 @@ function updateAvailableSlotsUI() {
   const date = document.getElementById("bookDate").value;
   const doc = db.doctors.find(d => d.id === docId);
   const slotSelect = document.getElementById("bookSlot");
+  const notice = document.getElementById("bookingNotice");
+  const submitBtn = document.getElementById("bookingSubmit");
+  if (!doc || !slotSelect) return;
+
+  // Working days: a doctor is not bookable outside their clinic days
+  if (!doctorWorksOn(doc, date)) {
+    slotSelect.innerHTML = `<option value="">No clinic on ${weekdayName(date)}</option>`;
+    slotSelect.disabled = true;
+    if (submitBtn) submitBtn.disabled = true;
+    if (notice) {
+      notice.textContent = `${doc.name} does not hold a clinic on ${weekdayLongName(date)}. Working days: ${doc.workingDays}.`;
+      notice.style.display = "block";
+    }
+    return;
+  }
+
+  slotSelect.disabled = false;
+  if (submitBtn) submitBtn.disabled = false;
+  if (notice) {
+    notice.textContent = "";
+    notice.style.display = "none";
+  }
 
   // Check already booked slots for this doctor on this date (FR 6 & 8)
   const bookedSlots = db.appointments
@@ -484,7 +583,7 @@ function handleBookAppointment(e) {
   e.preventDefault();
   if (!currentUser || currentUser.role !== "patient") {
     closeModal("bookingModal");
-    alert("Please login as a Patient first to book an appointment.");
+    flash("Please sign in as a Patient first to book an appointment.");
     showPage("login");
     return;
   }
@@ -492,19 +591,27 @@ function handleBookAppointment(e) {
   const doctorId = Number(document.getElementById("bookDocId").value);
   const date = document.getElementById("bookDate").value;
   const slot = document.getElementById("bookSlot").value;
+  const doc = db.doctors.find(d => d.id === doctorId);
+  if (!doc) return;
+
+  // Working-day validation (the doctor must hold a clinic that day)
+  if (!doctorWorksOn(doc, date)) {
+    updateAvailableSlotsUI();
+    showToast(`${doc.name} does not hold a clinic on ${weekdayLongName(date)}. Working days: ${doc.workingDays}.`);
+    return;
+  }
 
   // Double-booking validation check (FR 8)
   const conflict = db.appointments.some(a =>
     a.doctorId === doctorId && a.date === date && a.slot === slot && a.status !== "Cancelled"
   );
   if (conflict || !slot) {
-    alert("Sorry, this time slot is already booked. Please select another available slot.");
+    showToast("That time slot is already booked. Please choose another available slot.");
     return;
   }
 
-  const doc = db.doctors.find(d => d.id === doctorId);
   const newAppt = {
-    id: Date.now(),
+    id: nextAppointmentId(),
     patientId: currentUser.id,
     doctorId,
     date,
@@ -522,7 +629,7 @@ function handleBookAppointment(e) {
 
   saveDB();
   closeModal("bookingModal");
-  alert(`Appointment Confirmed!\nDoctor: ${doc.name}\nDate: ${date}\nTime: ${slot}`);
+  flash(`Appointment confirmed: ${doc.name} on ${date} at ${slot}.`);
   showPage("patient-dashboard");
 }
 
@@ -537,7 +644,7 @@ function renderPatientDashboard() {
   document.getElementById("editPatName").value = currentUser.name;
   document.getElementById("editPatEmail").value = currentUser.email;
   document.getElementById("editPatPhone").value = currentUser.phone;
-  document.getElementById("editPatPassword").value = currentUser.password;
+  document.getElementById("editPatPassword").value = "";
 
   const myAppts = db.appointments.filter(a => a.patientId === currentUser.id);
   const upcoming = myAppts.filter(a => a.status === "Confirmed" || a.status === "Pending");
@@ -584,7 +691,17 @@ function renderPatientDashboard() {
 }
 
 function cancelAppointment(apptId) {
-  if (!confirm("Are you sure you want to cancel this appointment?")) return;
+  const appt = db.appointments.find(a => a.id === apptId);
+  if (!appt) return;
+  const doc = db.doctors.find(d => d.id === appt.doctorId);
+  askConfirm(
+    `Cancel your appointment with ${doc ? doc.name : "the doctor"} on ${appt.date} at ${appt.slot}?`,
+    function () { doCancelAppointment(apptId); },
+    { title: "Cancel appointment", okLabel: "Cancel appointment" }
+  );
+}
+
+function doCancelAppointment(apptId) {
   const appt = db.appointments.find(a => a.id === apptId);
   if (!appt) return;
   appt.status = "Cancelled";
@@ -615,12 +732,34 @@ function updateRescheduleSlots() {
   const appt = db.appointments.find(a => a.id === apptId);
   const doc = db.doctors.find(d => d.id === appt.doctorId);
   const date = document.getElementById("reschedDate").value;
+  const slotSelect = document.getElementById("reschedSlot");
+  const notice = document.getElementById("rescheduleNotice");
+  const submitBtn = document.getElementById("rescheduleSubmit");
+  if (!appt || !doc || !slotSelect) return;
+
+  if (!doctorWorksOn(doc, date)) {
+    slotSelect.innerHTML = `<option value="">No clinic on ${weekdayName(date)}</option>`;
+    slotSelect.disabled = true;
+    if (submitBtn) submitBtn.disabled = true;
+    if (notice) {
+      notice.textContent = `${doc.name} does not hold a clinic on ${weekdayLongName(date)}. Working days: ${doc.workingDays}.`;
+      notice.style.display = "block";
+    }
+    return;
+  }
+
+  slotSelect.disabled = false;
+  if (submitBtn) submitBtn.disabled = false;
+  if (notice) {
+    notice.textContent = "";
+    notice.style.display = "none";
+  }
 
   const booked = db.appointments
     .filter(a => a.doctorId === doc.id && a.date === date && a.id !== appt.id && a.status !== "Cancelled")
     .map(a => a.slot);
 
-  document.getElementById("reschedSlot").innerHTML = doc.slots.map(s => {
+  slotSelect.innerHTML = doc.slots.map(s => {
     const taken = booked.includes(s);
     return `<option value="${s}" ${taken ? "disabled" : ""}>${s} ${taken ? "(Booked)" : ""}</option>`;
   }).join("");
@@ -633,11 +772,28 @@ function handleConfirmReschedule(e) {
   const newSlot = document.getElementById("reschedSlot").value;
 
   const appt = db.appointments.find(a => a.id === apptId);
+  if (!appt) return;
+  const doc = db.doctors.find(d => d.id === appt.doctorId);
+
+  if (!doctorWorksOn(doc, newDate)) {
+    updateRescheduleSlots();
+    showToast(`${doc.name} does not hold a clinic on ${weekdayLongName(newDate)}. Working days: ${doc.workingDays}.`);
+    return;
+  }
+
+  const clash = db.appointments.some(a =>
+    a.id !== appt.id && a.doctorId === appt.doctorId &&
+    a.date === newDate && a.slot === newSlot && a.status !== "Cancelled"
+  );
+  if (clash) {
+    showToast("That time slot is already booked. Please choose another slot.");
+    return;
+  }
+
   appt.date = newDate;
   appt.slot = newSlot;
   appt.status = "Confirmed";
 
-  const doc = db.doctors.find(d => d.id === appt.doctorId);
   db.notifications.unshift({
     id: Date.now(),
     patientId: currentUser.id,
@@ -656,7 +812,10 @@ function handleUpdatePatientProfile(e) {
   pat.name = document.getElementById("editPatName").value.trim();
   pat.email = document.getElementById("editPatEmail").value.trim();
   pat.phone = document.getElementById("editPatPhone").value.trim();
-  pat.password = document.getElementById("editPatPassword").value;
+
+  // Password is optional: leaving the field blank keeps the current password.
+  const newPassword = document.getElementById("editPatPassword").value;
+  if (newPassword) pat.password = newPassword;
 
   currentUser = { ...pat, role: "patient" };
   localStorage.setItem("clinic_user_v3", JSON.stringify(currentUser));
@@ -826,11 +985,14 @@ function resetAdminDocForm() {
 }
 
 function deleteAdminDoctor(id) {
-  if (!confirm("Delete this doctor?")) return;
-  db.doctors = db.doctors.filter(d => d.id !== id);
-  saveDB();
-  renderAdminDashboard();
-  showToast("Doctor deleted.");
+  const doc = db.doctors.find(d => d.id === id);
+  if (!doc) return;
+  askConfirm(`Delete ${doc.name} from the clinic?`, function () {
+    db.doctors = db.doctors.filter(d => d.id !== id);
+    saveDB();
+    renderAdminDashboard();
+    showToast("Doctor deleted.");
+  }, { title: "Delete doctor", okLabel: "Delete doctor" });
 }
 
 // Admin Specialties CRUD (FR 20)
@@ -861,11 +1023,12 @@ function editAdminSpecialty(name) {
 }
 
 function deleteAdminSpecialty(name) {
-  if (!confirm("Delete specialty: " + name + "?")) return;
-  db.specialties = db.specialties.filter(s => s !== name);
-  saveDB();
-  renderAdminDashboard();
-  showToast("Specialty deleted.");
+  askConfirm(`Delete the specialty "${name}"?`, function () {
+    db.specialties = db.specialties.filter(s => s !== name);
+    saveDB();
+    renderAdminDashboard();
+    showToast("Specialty deleted.");
+  }, { title: "Delete specialty", okLabel: "Delete specialty" });
 }
 
 // Admin Patients CRUD (FR 21)
@@ -892,11 +1055,14 @@ function handleAdminUpdatePatient(e) {
 }
 
 function deleteAdminPatient(id) {
-  if (!confirm("Delete this patient record?")) return;
-  db.patients = db.patients.filter(p => p.id !== id);
-  saveDB();
-  renderAdminDashboard();
-  showToast("Patient deleted.");
+  const p = db.patients.find(x => x.id === id);
+  if (!p) return;
+  askConfirm(`Delete the record for ${p.name}?`, function () {
+    db.patients = db.patients.filter(x => x.id !== id);
+    saveDB();
+    renderAdminDashboard();
+    showToast("Patient deleted.");
+  }, { title: "Delete patient", okLabel: "Delete record" });
 }
 
 // Admin Appointments (FR 22 & 24)
@@ -909,11 +1075,12 @@ function adminChangeApptStatus(id, status) {
 }
 
 function adminDeleteAppt(id) {
-  if (!confirm("Delete this appointment?")) return;
-  db.appointments = db.appointments.filter(a => a.id !== id);
-  saveDB();
-  renderAdminDashboard();
-  showToast("Appointment deleted.");
+  askConfirm(`Delete appointment #${id}?`, function () {
+    db.appointments = db.appointments.filter(a => a.id !== id);
+    saveDB();
+    renderAdminDashboard();
+    showToast("Appointment deleted.");
+  }, { title: "Delete appointment", okLabel: "Delete appointment" });
 }
 
 function closeModal(id) {

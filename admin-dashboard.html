@@ -79,7 +79,7 @@
           <div class="card">
             <h3>Doctors List</h3>
             <div class="table-wrap" style="margin-top:0.75rem;">
-              <table>
+              <table class="table-nowrap">
                 <thead>
                   <tr>
                     <th>Doctor</th>
@@ -188,6 +188,21 @@
       </div>
       <button type="submit" class="btn btn-primary" style="width:100%;">Save Patient Record</button>
     </form>
+  </div>
+</div>
+
+<!-- MODAL: In-page confirmation (replaces the browser confirm dialog) -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-header">
+      <h3 id="confirmTitle">Please confirm</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('confirmModal')">X</button>
+    </div>
+    <p id="confirmMessage" style="font-size:0.92rem; margin-bottom:1.25rem;"></p>
+    <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal('confirmModal')">Go back</button>
+      <button class="btn btn-danger" id="confirmOkBtn" onclick="runConfirm()">Confirm</button>
+    </div>
   </div>
 </div>
 
