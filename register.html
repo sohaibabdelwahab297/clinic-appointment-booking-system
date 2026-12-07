@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!--
+  Project: Clinic Appointment Booking System (Frontend)
+  Course: System Analysis and Design 1 (Fall 2026)
+  Student Name: صهيب عبدالوهاب محمد صبري
+  Student ID: 20250513
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patient Registration | CarePoint Clinic</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body data-page="register">
+
+  <header>
+    <div class="nav-container">
+      <a class="brand" href="index.html"><span>+</span> CarePoint Clinic</a>
+      <nav class="nav-links" id="navLinks"></nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="page-register" class="page">
+      <div class="form-box">
+        <h2 style="margin-bottom:0.25rem;">Patient Registration</h2>
+        <p style="color:var(--muted); font-size:0.88rem; margin-bottom:1.25rem;">Create your account to book clinic appointments</p>
+
+        <form onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="regName" required placeholder="e.g. Omar Khaled" />
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="regEmail" required placeholder="e.g. omar@mail.com" />
+          </div>
+          <div class="form-group">
+            <label>Phone Number</label>
+            <input type="text" id="regPhone" required placeholder="e.g. 01099887766" />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="regPassword" required placeholder="Choose a password" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Register & Login</button>
+        </form>
+        <p style="margin-top:1rem; font-size:0.88rem; text-align:center;">
+          Already have an account? <a href="index.html" style="color:var(--primary); font-weight:600;">Login</a>
+        </p>
+      </div>
+    </section>
+  </main>
+  <div id="toast"></div>
+
+<footer>
+    CarePoint Clinic Appointment Booking System &bull; System Analysis &amp; Design 1 Project
+  </footer>
+
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
