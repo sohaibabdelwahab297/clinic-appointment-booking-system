@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!--
+  Project: Clinic Appointment Booking System (Frontend)
+  Course: System Analysis and Design 1 (Fall 2026)
+  Student Name: صهيب عبدالوهاب محمد صبري
+  Student ID: 20250513
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doctor Dashboard | CarePoint Clinic</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body data-page="doctor-dashboard">
+
+  <header>
+    <div class="nav-container">
+      <a class="brand" href="index.html"><span>+</span> CarePoint Clinic</a>
+      <nav class="nav-links" id="navLinks"></nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="page-doctor-dashboard" class="page">
+      <div class="section-title">
+        <span id="doctorWelcomeTitle">Doctor Schedule</span>
+        <div style="display:flex; align-items:center; gap:0.5rem;">
+          <label style="font-size:0.9rem; font-weight:600;">Filter Date:</label>
+          <input type="date" id="doctorDateFilter" style="width:auto;" onchange="renderDoctorDashboard()" />
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('doctorDateFilter').value=''; renderDoctorDashboard();">Show All</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date & Time</th>
+              <th>Patient Name</th>
+              <th>Patient Contact</th>
+              <th>Status</th>
+              <th>Update Status</th>
+            </tr>
+          </thead>
+          <tbody id="doctorScheduleTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <div id="toast"></div>
+
+<footer>
+    CarePoint Clinic Appointment Booking System &bull; System Analysis &amp; Design 1 Project
+  </footer>
+
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
