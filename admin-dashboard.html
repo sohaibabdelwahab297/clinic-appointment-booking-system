@@ -30,8 +30,6 @@
       <div class="tabs">
         <button class="tab-btn active" onclick="switchSubTab('adm', 'doctors', this)">Manage Doctors & Schedules</button>
         <button class="tab-btn" onclick="switchSubTab('adm', 'specialties', this)">Medical Specialties</button>
-        <button class="tab-btn" onclick="switchSubTab('adm', 'patients', this)">Patient Records</button>
-        <button class="tab-btn" onclick="switchSubTab('adm', 'appointments', this)">All Appointments</button>
       </div>
 
       <!-- Admin: Doctors & Slots (FR 19, 23) -->
@@ -126,70 +124,8 @@
         </div>
       </div>
 
-      <!-- Admin: Patients (FR 21) -->
-      <div id="adm-patients" class="tab-panel">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="adminPatientsTable"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Admin: All Appointments (FR 22, 24) -->
-      <div id="adm-appointments" class="tab-panel">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Patient</th>
-                <th>Doctor</th>
-                <th>Date & Time</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="adminAppointmentsTable"></tbody>
-          </table>
-        </div>
-      </div>
     </section>
   </main>
-
-<!-- MODAL: Admin Edit Patient (FR 21) -->
-<div class="modal-backdrop" id="editPatientModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h3>Edit Patient Record</h3>
-      <button class="btn btn-outline btn-sm" onclick="closeModal('editPatientModal')">X</button>
-    </div>
-    <form onsubmit="handleAdminUpdatePatient(event)">
-      <input type="hidden" id="admEditPatId" />
-      <div class="form-group">
-        <label>Full Name</label>
-        <input type="text" id="admEditPatName" required />
-      </div>
-      <div class="form-group">
-        <label>Email</label>
-        <input type="email" id="admEditPatEmail" required />
-      </div>
-      <div class="form-group">
-        <label>Phone</label>
-        <input type="text" id="admEditPatPhone" required />
-      </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;">Save Patient Record</button>
-    </form>
-  </div>
-</div>
 
 <!-- MODAL: In-page confirmation (replaces the browser confirm dialog) -->
 <div class="modal-backdrop" id="confirmModal">
