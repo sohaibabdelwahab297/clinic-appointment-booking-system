@@ -32,6 +32,12 @@
         </div>
       </div>
 
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchSubTab('doc', 'schedule', this)">Schedule</button>
+        <button class="tab-btn" onclick="switchSubTab('doc', 'profile', this)">Edit Name / Password</button>
+      </div>
+
+      <div id="doc-schedule" class="tab-panel active">
       <div class="table-wrap">
         <table>
           <thead>
@@ -40,11 +46,28 @@
               <th>Patient Name</th>
               <th>Patient Contact</th>
               <th>Status</th>
-              <th>Update Status</th>
-            </tr>
+                          </tr>
           </thead>
           <tbody id="doctorScheduleTable"></tbody>
         </table>
+      </div>
+      </div>
+
+      <div id="doc-profile" class="tab-panel">
+        <div class="card" style="max-width:480px;">
+          <h3>Update Personal Information</h3>
+          <form onsubmit="handleUpdateDoctorProfile(event)" style="margin-top:1rem;">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" id="editDocName" required />
+            </div>
+            <div class="form-group">
+              <label>New Password (optional)</label>
+              <input type="password" id="editDocPassword" placeholder="Leave blank to keep your current password" />
+            </div>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </form>
+        </div>
       </div>
     </section>
   </main>
