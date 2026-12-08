@@ -183,25 +183,18 @@ const defaultData = {
       id: 103,
       patientId: 2,
       doctorId: 1,
-      date: "2026-12-10",
+      date: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
       slot: "11:00 AM",
       status: "Pending"
-    }
-  ],
-  notifications: [
-    {
-      id: 1,
-      patientId: 1,
-      message: "Your appointment with Dr. Tarek Mansour on 2026-12-10 at 10:00 AM is Confirmed."
     }
   ]
 };
 
-let db = JSON.parse(localStorage.getItem("clinic_db_v3")) || defaultData;
-let currentUser = JSON.parse(localStorage.getItem("clinic_user_v3")) || null;
+let db = JSON.parse(localStorage.getItem("clinic_db_v4")) || defaultData;
+let currentUser = JSON.parse(localStorage.getItem("clinic_user_v4")) || null;
 
 function saveDB() {
-  localStorage.setItem("clinic_db_v3", JSON.stringify(db));
+  localStorage.setItem("clinic_db_v4", JSON.stringify(db));
 }
 
 // Messages raised just before a page change are shown on the next page.
@@ -279,7 +272,7 @@ function nextAppointmentId() {
 function normaliseAppointmentIds() {
   if (!db.appointments.some(a => Number(a.id) > 9999)) return;
   db.appointments.forEach((a, i) => { a.id = 101 + i; });
-  localStorage.setItem("clinic_db_v3", JSON.stringify(db));
+  localStorage.setItem("clinic_db_v4", JSON.stringify(db));
 }
 
 let confirmHandler = null;
@@ -422,7 +415,7 @@ function handleLogin(e) {
   }
 
   currentUser = { ...found, role };
-  localStorage.setItem("clinic_user_v3", JSON.stringify(currentUser));
+  localStorage.setItem("clinic_user_v4", JSON.stringify(currentUser));
   renderNavbar();
   flash("Welcome back, " + found.name + "!");
 
@@ -454,7 +447,7 @@ function handleRegister(e) {
   saveDB();
 
   currentUser = { ...newPatient, role: "patient" };
-  localStorage.setItem("clinic_user_v3", JSON.stringify(currentUser));
+  localStorage.setItem("clinic_user_v4", JSON.stringify(currentUser));
   renderNavbar();
   flash("Account created successfully!");
   showPage("patient-dashboard");
@@ -462,7 +455,7 @@ function handleRegister(e) {
 
 function logout() {
   currentUser = null;
-  localStorage.removeItem("clinic_user_v3");
+  localStorage.removeItem("clinic_user_v4");
   renderNavbar();
   flash("Logged out successfully.");
   window.location.href = PAGES.login;
@@ -533,6 +526,7 @@ function openBookingModal(docId) {
   `;
 
   const today = toISODate(new Date());
+  document.getElementById("editDocName").value = currentUser.name;
   const dateInput = document.getElementById("bookDate");
   dateInput.min = today;
   dateInput.value = nextWorkingDate(doc, new Date());
@@ -621,12 +615,6 @@ function handleBookAppointment(e) {
   };
   db.appointments.push(newAppt);
 
-  // Add system notification (FR 25)
-  db.notifications.unshift({
-    id: Date.now() + 1,
-    patientId: currentUser.id,
-    message: `Booking Confirmed: ${doc.name} (${doc.specialty}) on ${date} at ${slot}.`
-  });
 
   saveDB();
   closeModal("bookingModal");
@@ -635,7 +623,7 @@ function handleBookAppointment(e) {
 }
 
 // =========================================================
-// 5. PATIENT DASHBOARD (FR 10, 11, 12, 13, 25)
+// 5. PATIENT DASHBOARD (FR 10, 11, 12, 13)
 // =========================================================
 function renderPatientDashboard() {
   if (!currentUser || currentUser.role !== "patient") return;
@@ -683,12 +671,6 @@ function renderPatientDashboard() {
     `;
   }).join("") : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">No past appointments found.</td></tr>`;
 
-  // Notifications
-  const myNotifs = db.notifications.filter(n => n.patientId === currentUser.id);
-  document.getElementById("notifCount").textContent = myNotifs.length;
-  document.getElementById("patientNotifList").innerHTML = myNotifs.length
-    ? myNotifs.map(n => `<div class="notif-item">${n.message}</div>`).join("")
-    : `<p style="color:var(--muted);">No notifications yet.</p>`;
 }
 
 function cancelAppointment(apptId) {
@@ -707,12 +689,6 @@ function doCancelAppointment(apptId) {
   if (!appt) return;
   appt.status = "Cancelled";
 
-  const doc = db.doctors.find(d => d.id === appt.doctorId);
-  db.notifications.unshift({
-    id: Date.now(),
-    patientId: currentUser.id,
-    message: `Appointment Cancelled: Your visit with ${doc ? doc.name : "Doctor"} on ${appt.date} (${appt.slot}) was cancelled.`
-  });
 
   saveDB();
   renderPatientDashboard();
@@ -795,11 +771,6 @@ function handleConfirmReschedule(e) {
   appt.slot = newSlot;
   appt.status = "Confirmed";
 
-  db.notifications.unshift({
-    id: Date.now(),
-    patientId: currentUser.id,
-    message: `Appointment Rescheduled: New time with ${doc.name} is ${newDate} at ${newSlot}.`
-  });
 
   saveDB();
   closeModal("rescheduleModal");
@@ -819,7 +790,7 @@ function handleUpdatePatientProfile(e) {
   if (newPassword) pat.password = newPassword;
 
   currentUser = { ...pat, role: "patient" };
-  localStorage.setItem("clinic_user_v3", JSON.stringify(currentUser));
+  localStorage.setItem("clinic_user_v4", JSON.stringify(currentUser));
   saveDB();
   renderNavbar();
   renderPatientDashboard();
@@ -833,7 +804,9 @@ function renderDoctorDashboard() {
   if (!currentUser || currentUser.role !== "doctor") return;
   document.getElementById("doctorWelcomeTitle").textContent = currentUser.name + " - Daily Schedule";
 
-  const filterDate = document.getElementById("doctorDateFilter").value;
+  const dateInput = document.getElementById("doctorDateFilter");
+  if (!dateInput.dataset.init) { dateInput.value = toISODate(new Date()); dateInput.dataset.init = "1"; }
+  const filterDate = dateInput.value;
   const myAppts = db.appointments.filter(a =>
     a.doctorId === currentUser.id && (!filterDate || a.date === filterDate)
   );
@@ -847,22 +820,24 @@ function renderDoctorDashboard() {
         <td>${pat.name}</td>
         <td>${pat.phone}<br><span style="font-size:0.8rem; color:var(--muted);">${pat.email}</span></td>
         <td><span class="badge badge-${a.status}">${a.status}</span></td>
-        <td>
-          <button class="btn btn-primary btn-sm" onclick="doctorUpdateStatus(${a.id}, 'Completed')">Completed</button>
-          <button class="btn btn-danger btn-sm" onclick="doctorUpdateStatus(${a.id}, 'Cancelled')">Cancel</button>
-        </td>
       </tr>
     `;
-  }).join("") : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">No appointments scheduled for this view.</td></tr>`;
+  }).join("") : `<tr><td colspan="4" style="text-align:center; color:var(--muted);">No appointments scheduled for this view.</td></tr>`;
 }
 
-function doctorUpdateStatus(apptId, status) {
-  const appt = db.appointments.find(a => a.id === apptId);
-  if (!appt) return;
-  appt.status = status;
+function handleUpdateDoctorProfile(e) {
+  e.preventDefault();
+  const doc = db.doctors.find(d => d.id === currentUser.id);
+  doc.name = document.getElementById("editDocName").value.trim();
+  const newPassword = document.getElementById("editDocPassword").value;
+  if (newPassword) doc.password = newPassword;
+  currentUser = { ...doc, role: "doctor" };
+  localStorage.setItem("clinic_user_v4", JSON.stringify(currentUser));
+  document.getElementById("editDocPassword").value = "";
   saveDB();
+  renderNavbar();
   renderDoctorDashboard();
-  showToast("Appointment marked as " + status);
+  showToast("Profile updated successfully!");
 }
 
 // =========================================================
@@ -896,43 +871,6 @@ function renderAdminDashboard() {
     </tr>
   `).join("");
 
-  // Patients Table
-  document.getElementById("adminPatientsTable").innerHTML = db.patients.map(p => `
-    <tr>
-      <td>#${p.id}</td>
-      <td><strong>${p.name}</strong></td>
-      <td>${p.email}</td>
-      <td>${p.phone}</td>
-      <td>
-        <button class="btn btn-outline btn-sm" onclick="openAdminEditPatient(${p.id})">Edit</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteAdminPatient(${p.id})">Delete</button>
-      </td>
-    </tr>
-  `).join("");
-
-  // All Appointments Table
-  document.getElementById("adminAppointmentsTable").innerHTML = db.appointments.map(a => {
-    const pat = db.patients.find(p => p.id === a.patientId) || { name: "Unknown" };
-    const doc = db.doctors.find(d => d.id === a.doctorId) || { name: "Unknown" };
-    return `
-      <tr>
-        <td>#${a.id}</td>
-        <td>${pat.name}</td>
-        <td>${doc.name}</td>
-        <td>${a.date} (${a.slot})</td>
-        <td><span class="badge badge-${a.status}">${a.status}</span></td>
-        <td>
-          <select style="width:auto; padding:0.25rem;" onchange="adminChangeApptStatus(${a.id}, this.value)">
-            <option value="Pending" ${a.status==="Pending"?"selected":""}>Pending</option>
-            <option value="Confirmed" ${a.status==="Confirmed"?"selected":""}>Confirmed</option>
-            <option value="Completed" ${a.status==="Completed"?"selected":""}>Completed</option>
-            <option value="Cancelled" ${a.status==="Cancelled"?"selected":""}>Cancelled</option>
-          </select>
-          <button class="btn btn-danger btn-sm" onclick="adminDeleteAppt(${a.id})">Delete</button>
-        </td>
-      </tr>
-    `;
-  }).join("");
 }
 
 // Admin Doctors CRUD (FR 19 & 23)
@@ -1030,58 +968,6 @@ function deleteAdminSpecialty(name) {
     renderAdminDashboard();
     showToast("Specialty deleted.");
   }, { title: "Delete specialty", okLabel: "Delete specialty" });
-}
-
-// Admin Patients CRUD (FR 21)
-function openAdminEditPatient(id) {
-  const p = db.patients.find(x => x.id === id);
-  document.getElementById("admEditPatId").value = p.id;
-  document.getElementById("admEditPatName").value = p.name;
-  document.getElementById("admEditPatEmail").value = p.email;
-  document.getElementById("admEditPatPhone").value = p.phone;
-  document.getElementById("editPatientModal").classList.add("open");
-}
-
-function handleAdminUpdatePatient(e) {
-  e.preventDefault();
-  const id = Number(document.getElementById("admEditPatId").value);
-  const p = db.patients.find(x => x.id === id);
-  p.name = document.getElementById("admEditPatName").value.trim();
-  p.email = document.getElementById("admEditPatEmail").value.trim();
-  p.phone = document.getElementById("admEditPatPhone").value.trim();
-  saveDB();
-  closeModal("editPatientModal");
-  renderAdminDashboard();
-  showToast("Patient record updated.");
-}
-
-function deleteAdminPatient(id) {
-  const p = db.patients.find(x => x.id === id);
-  if (!p) return;
-  askConfirm(`Delete the record for ${p.name}?`, function () {
-    db.patients = db.patients.filter(x => x.id !== id);
-    saveDB();
-    renderAdminDashboard();
-    showToast("Patient deleted.");
-  }, { title: "Delete patient", okLabel: "Delete record" });
-}
-
-// Admin Appointments (FR 22 & 24)
-function adminChangeApptStatus(id, status) {
-  const appt = db.appointments.find(a => a.id === id);
-  if (appt) appt.status = status;
-  saveDB();
-  renderAdminDashboard();
-  showToast("Status updated to " + status);
-}
-
-function adminDeleteAppt(id) {
-  askConfirm(`Delete appointment #${id}?`, function () {
-    db.appointments = db.appointments.filter(a => a.id !== id);
-    saveDB();
-    renderAdminDashboard();
-    showToast("Appointment deleted.");
-  }, { title: "Delete appointment", okLabel: "Delete appointment" });
 }
 
 function closeModal(id) {
