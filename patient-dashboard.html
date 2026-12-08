@@ -31,7 +31,6 @@
       <div class="tabs">
         <button class="tab-btn active" onclick="switchSubTab('pat', 'upcoming', this)">Upcoming Appointments</button>
         <button class="tab-btn" onclick="switchSubTab('pat', 'history', this)">Past Appointments</button>
-        <button class="tab-btn" onclick="switchSubTab('pat', 'notifications', this)">Notifications (<span id="notifCount">0</span>)</button>
         <button class="tab-btn" onclick="switchSubTab('pat', 'profile', this)">Edit Profile</button>
       </div>
 
@@ -69,14 +68,6 @@
             </thead>
             <tbody id="patientHistoryTable"></tbody>
           </table>
-        </div>
-      </div>
-
-      <!-- Notifications (FR 25) -->
-      <div id="pat-notifications" class="tab-panel">
-        <div class="card">
-          <h3>System Notifications</h3>
-          <div id="patientNotifList" style="margin-top:0.75rem;"></div>
         </div>
       </div>
 
