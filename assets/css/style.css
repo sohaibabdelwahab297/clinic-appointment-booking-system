@@ -441,14 +441,6 @@ th {
   margin: 0.2rem 0.2rem 0 0;
 }
 
-.notif-item {
-  padding: 0.65rem 0.85rem;
-  border-left: 3px solid var(--primary);
-  background: var(--primary-light);
-  border-radius: 6px;
-  margin-bottom: 0.5rem;
-  font-size: 0.88rem;
-}
 
 footer {
   background: var(--surface);
