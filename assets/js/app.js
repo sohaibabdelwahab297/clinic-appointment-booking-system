@@ -526,7 +526,6 @@ function openBookingModal(docId) {
   `;
 
   const today = toISODate(new Date());
-  document.getElementById("editDocName").value = currentUser.name;
   const dateInput = document.getElementById("bookDate");
   dateInput.min = today;
   dateInput.value = nextWorkingDate(doc, new Date());
@@ -804,6 +803,8 @@ function renderDoctorDashboard() {
   if (!currentUser || currentUser.role !== "doctor") return;
   document.getElementById("doctorWelcomeTitle").textContent = currentUser.name + " - Daily Schedule";
 
+  const nameInput = document.getElementById("editDocName");
+  if (nameInput && !nameInput.dataset.init) { nameInput.value = currentUser.name; nameInput.dataset.init = "1"; }
   const dateInput = document.getElementById("doctorDateFilter");
   if (!dateInput.dataset.init) { dateInput.value = toISODate(new Date()); dateInput.dataset.init = "1"; }
   const filterDate = dateInput.value;
